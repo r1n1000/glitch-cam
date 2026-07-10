@@ -1,15 +1,15 @@
-const CACHE_NAME = 'glitch-cam-v1';
+const CACHE_NAME = 'glitch-cam-v2';
 const ASSETS = [
-  '/',
-  '/index.html',
-  '/css/style.css',
-  '/js/app.js',
-  '/js/camera.js',
-  '/js/recorder.js',
-  '/js/webgl-utils.js',
-  '/js/effects/binarize.js',
-  '/js/effects/pixel-sort.js',
-  '/js/effects/quadtree.js'
+  '/glitch-cam/',
+  '/glitch-cam/index.html',
+  '/glitch-cam/css/style.css',
+  '/glitch-cam/js/app.js',
+  '/glitch-cam/js/camera.js',
+  '/glitch-cam/js/recorder.js',
+  '/glitch-cam/js/webgl-utils.js',
+  '/glitch-cam/js/effects/binarize.js',
+  '/glitch-cam/js/effects/pixel-sort.js',
+  '/glitch-cam/js/effects/quadtree.js'
 ];
 
 self.addEventListener('install', (event) => {
