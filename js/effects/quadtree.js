@@ -28,6 +28,7 @@ export class QuadtreeEffect {
     this.detailThreshold = 30;
     this.maxDepth = 6;
     this.showBorders = true;
+    this.blackBorder = false;
     this.borderColor = 'rgba(0, 255, 200, 0.3)';
     this.minSize = 4;
   }
@@ -36,7 +37,8 @@ export class QuadtreeEffect {
     return [
       { key: 'detailThreshold', label: '分割閾値', min: 5, max: 100, step: 1, default: 30 },
       { key: 'maxDepth', label: '最大深度', min: 2, max: 8, step: 1, default: 6 },
-      { key: 'showBorders', label: '枠線表示', type: 'toggle', default: true }
+      { key: 'showBorders', label: '枠線表示', type: 'toggle', default: true },
+      { key: 'blackBorder', label: '黒枠線', type: 'toggle', default: false }
     ];
   }
 
@@ -44,6 +46,10 @@ export class QuadtreeEffect {
     if (key === 'detailThreshold') this.detailThreshold = value;
     if (key === 'maxDepth') this.maxDepth = Math.round(value);
     if (key === 'showBorders') this.showBorders = value;
+    if (key === 'blackBorder') {
+      this.blackBorder = value;
+      this.borderColor = value ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 255, 200, 0.3)';
+    }
   }
 
   /**

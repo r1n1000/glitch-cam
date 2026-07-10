@@ -72,6 +72,27 @@
     <!-- Bottom Control Panel     -->
     <!-- ======================== -->
     <div id="controls">
+      <!-- Mask Selector -->
+      <div class="mask-selector">
+        <span class="mask-label">MASK</span>
+        <div class="param-select-group">
+          <button class="mask-btn active" data-mask="none">NONE</button>
+          <button class="mask-btn" data-mask="linear">SPLIT</button>
+          <button class="mask-btn" data-mask="radial">CIRCLE</button>
+        </div>
+      </div>
+
+      <!-- FPS Selector -->
+      <div class="fps-selector">
+        <span class="fps-label">FPS</span>
+        <div class="param-select-group">
+          <button class="fps-btn" data-fps="12">12</button>
+          <button class="fps-btn" data-fps="24">24</button>
+          <button class="fps-btn" data-fps="30">30</button>
+          <button class="fps-btn active" data-fps="60">60</button>
+        </div>
+      </div>
+
       <!-- Effect Tab Bar -->
       <div class="effect-tabs">
         <button class="effect-tab active" data-effect="none" id="tab-none">OFF</button>
@@ -137,6 +158,13 @@
               <span class="toggle-track"></span>
             </label>
           </div>
+          <div class="param-row">
+            <span class="param-label">黒枠線</span>
+            <label class="toggle-switch">
+              <input type="checkbox" data-effect="quadtree" data-param="blackBorder">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
         </div>
 
         <!-- Binarize Params -->
@@ -159,12 +187,17 @@
 
       <!-- Record Button Area -->
       <div class="record-area">
-        <button class="side-action" id="switch-cam-btn-2" aria-label="カメラ切替" style="visibility: hidden;">
-          <!-- placeholder for layout balance -->
-        </button>
+        <button id="shutter-btn" aria-label="写真撮影"></button>
         <button id="record-btn" aria-label="録画"></button>
-        <button class="side-action" id="switch-cam-btn-bottom" aria-label="カメラ切替" style="visibility: hidden;">
-          <!-- placeholder for layout balance -->
+        <button class="side-action" id="switch-cam-btn-bottom" aria-label="カメラ切替">
+          <!-- Camera Switch SVG Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+            <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="m18 22-3-3 3-3"/>
+            <path d="m6 2 3 3-3 3"/>
+          </svg>
         </button>
       </div>
     </div>

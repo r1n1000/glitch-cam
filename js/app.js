@@ -37,11 +37,17 @@ class App {
     this.effects = {};
     this.currentEffect = 'none';
 
+    // Mask state
+    this.maskType = 'none';
+    this.maskCanvas = null;
+    this.maskCtx = null;
+
     // Frame loop
     this.animationId = null;
     this.lastFrameTime = 0;
     this.frameCount = 0;
     this.fpsUpdateTime = 0;
+    this.targetFps = 60; // Default target FPS
 
     this._initEffectCanvases();
     this._bindEvents();
@@ -72,8 +78,10 @@ class App {
     // 録画ボタン
     this.recordBtn.addEventListener('click', () => this._toggleRecording());
 
-    // カメラ切替
-    this.switchCamBtn.addEventListener('click', () => this._switchCamera());
+    // カメラ切替（上部・下部両方のボタンに対応）
+    document.querySelectorAll('[id^="switch-cam-btn"]').forEach(btn => {
+      btn.addEventListener('click', () => this._switchCamera());
+    });
 
     // エフェクトタブ
     document.querySelectorAll('.effect-tab').forEach(tab => {
@@ -106,6 +114,26 @@ class App {
     document.querySelectorAll('.param-select-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         this._handleSelectChange(e.currentTarget);
+      });
+    });
+
+    // マスク選択ボタン
+    document.querySelectorAll('.mask-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        this._handleMaskChange(e.currentTarget);
+      });
+    });
+
+    // シャッターボタン
+    const shutterBtn = document.getElementById('shutter-btn');
+    if (shutterBtn) {
+      shutterBtn.addEventListener('click', () => this._takePhoto());
+    }
+
+    // FPS選択ボタン
+    document.querySelectorAll('.fps-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        this._handleFpsChange(e.currentTarget);
       });
     });
   }
@@ -158,7 +186,18 @@ class App {
 
       if (!this.camera.isReady()) return;
 
-      // FPS計算
+      // FPS制限のスロットリング
+      const interval = 1000 / this.targetFps;
+      const elapsed = timestamp - this.lastFrameTime;
+
+      if (this.lastFrameTime !== 0 && elapsed < interval) {
+        return; // 設定したフレームレートの間隔に満たない場合は描画をスキップ
+      }
+
+      // 描画間隔を更新（時間のズレを補正）
+      this.lastFrameTime = timestamp - (this.lastFrameTime === 0 ? 0 : (elapsed % interval));
+
+      // 実測FPSの計算・表示
       this.frameCount++;
       if (timestamp - this.fpsUpdateTime >= 1000) {
         this.fpsCounter.textContent = `${this.frameCount} FPS`;
@@ -170,6 +209,7 @@ class App {
       this._renderFrame();
     };
 
+    this.lastFrameTime = 0;
     this.animationId = requestAnimationFrame(loop);
   }
 
@@ -191,9 +231,62 @@ class App {
       // エフェクトを適用
       effect.render(video);
 
-      // エフェクト結果を表示用Canvasにコピー
-      this.displayCtx.drawImage(effectCanvas, 0, 0, dw, dh);
+      if (this.maskType === 'none') {
+        // エフェクト結果を表示用Canvasにコピー
+        this.displayCtx.drawImage(effectCanvas, 0, 0, dw, dh);
+      } else {
+        // マスクを適用して描画
+        if (!this.maskCanvas) {
+          this.maskCanvas = document.createElement('canvas');
+          this.maskCtx = this.maskCanvas.getContext('2d');
+        }
+
+        if (this.maskCanvas.width !== dw || this.maskCanvas.height !== dh) {
+          this.maskCanvas.width = dw;
+          this.maskCanvas.height = dh;
+        }
+
+        // 1. オリジナル映像を描画
+        this.displayCtx.drawImage(video, 0, 0, dw, dh);
+
+        // 2. マスクキャンバスにエフェクト結果を描画
+        this.maskCtx.clearRect(0, 0, dw, dh);
+        this.maskCtx.drawImage(effectCanvas, 0, 0, dw, dh);
+
+        // 3. マスクキャンバスにCompositeOperationでブレンド用マスクを適用
+        this.maskCtx.save();
+        this.maskCtx.globalCompositeOperation = 'destination-in';
+
+        const grad = this._createMaskGradient(this.maskCtx, dw, dh);
+        this.maskCtx.fillStyle = grad;
+        this.maskCtx.fillRect(0, 0, dw, dh);
+        this.maskCtx.restore();
+
+        // 4. マスクしたエフェクトをメイン画面に描画
+        this.displayCtx.drawImage(this.maskCanvas, 0, 0, dw, dh);
+      }
     }
+  }
+
+  _createMaskGradient(ctx, w, h) {
+    if (this.maskType === 'linear') {
+      // 画面半分スプリットマスク（左側オリジナル、右側エフェクト）
+      const grad = ctx.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      grad.addColorStop(0.4, 'rgba(0, 0, 0, 0)');
+      grad.addColorStop(0.6, 'rgba(0, 0, 0, 1)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 1)');
+      return grad;
+    } else if (this.maskType === 'radial') {
+      // 円形マスク（中心オリジナル、外側エフェクト）
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.45);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      grad.addColorStop(0.2, 'rgba(0, 0, 0, 0)');
+      grad.addColorStop(0.6, 'rgba(0, 0, 0, 1)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 1)');
+      return grad;
+    }
+    return '#ffffff';
   }
 
   /**
@@ -336,6 +429,74 @@ class App {
     this._toastTimeout = setTimeout(() => {
       this.toast.classList.remove('show');
     }, 2000);
+  }
+
+  /**
+   * マスク変更ハンドラ
+   */
+  _handleMaskChange(btn) {
+    const mask = btn.dataset.mask;
+    this.maskType = mask;
+
+    document.querySelectorAll('.mask-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+    });
+
+    this._showToast(this._getMaskLabel(mask));
+  }
+
+  _getMaskLabel(mask) {
+    const labels = {
+      'none': 'マスクなし',
+      'linear': 'スプリットマスク',
+      'radial': 'サークルマスク'
+    };
+    return labels[mask] || mask;
+  }
+
+  /**
+   * 静止画撮影機能
+   */
+  _takePhoto() {
+    try {
+      // 1. Capture current display canvas as data URL
+      const dataUrl = this.displayCanvas.toDataURL('image/jpeg', 0.95);
+
+      // 2. Download helper
+      const link = document.createElement('a');
+      const date = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
+      link.download = `GLITCH_CAM_${date}.jpg`;
+      link.href = dataUrl;
+      link.click();
+
+      // 3. Play screen flash effect
+      const flash = document.createElement('div');
+      flash.className = 'camera-flash';
+      document.body.appendChild(flash);
+
+      // Trigger CSS animation
+      setTimeout(() => flash.classList.add('active'), 10);
+      setTimeout(() => flash.remove(), 400);
+
+      this._showToast('写真を保存しました');
+    } catch (err) {
+      console.error('Photo capture error:', err);
+      this._showToast('写真の撮影に失敗しました');
+    }
+  }
+
+  /**
+   * FPS変更ハンドラ
+   */
+  _handleFpsChange(btn) {
+    const fps = parseInt(btn.dataset.fps, 10);
+    this.targetFps = fps;
+
+    document.querySelectorAll('.fps-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+    });
+
+    this._showToast(`${fps} FPS に変更`);
   }
 }
 
